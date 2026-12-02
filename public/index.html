@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema ARINC 429 - CRUD & Transmisión</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 20px; }
+        h1, h2 { color: #38bdf8; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 1300px; margin: auto; }
+        .card { background: #1e293b; padding: 20px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+        .form-group { margin-bottom: 12px; }
+        label { display: block; font-size: 0.9rem; margin-bottom: 4px; color: #cbd5e1; }
+        input, select { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #fff; box-sizing: border-box; }
+        button { padding: 10px 15px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; margin-right: 5px; }
+        .btn-primary { background: #0284c7; color: white; }
+        .btn-primary:hover { background: #0369a1; }
+        .btn-warn { background: #d97706; color: white; padding: 5px 10px; font-size: 0.8rem; }
+        .btn-danger { background: #dc2626; color: white; padding: 5px 10px; font-size: 0.8rem; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.85rem; }
+        th, td { padding: 8px; border-bottom: 1px solid #334155; text-align: left; }
+        th { background: #0f172a; color: #38bdf8; }
+        .mono { font-family: 'Consolas', monospace; color: #4ade80; font-size: 0.8rem; }
+        .status-bar { max-width: 1300px; margin: 0 auto 20px auto; background: #1e293b; padding: 15px 20px; border-radius: 10px; border-left: 5px solid #22c55e; display: flex; justify-content: space-between; align-items: center; }
+        .alert { color: #f87171; font-weight: bold; margin-top: 8px; }
+    </style>
+</head>
+<body>
+
+<div class="status-bar">
+    <div>
+        <strong>ARINC 429 Control Panel</strong> | Salida Dual: <span>Puerto Serial (Arduino)</span> + <span>Jack Auricular (Tensión Analógica)</span>
+    </div>
+    <div id="audioStatus" style="color: #4ade80; font-weight: bold;">
+        Salida Auricular: En espera (0.00 V ref)
+    </div>
+</div>
+
+<div class="grid">
+    <!-- SECCIÓN 1: CRUD DE INSTRUMENTOS AERONÁUTICOS -->
+    <div class="card">
+        <h2>1. CRUD Instrumentos Aeronáuticos</h2>
+        <form id="formInstrumento">
+            <input type="hidden" id="instId">
+            <div class="form-group">
+                <label>Nombre del Instrumento:</label>
+                <input type="text" id="instNombre" placeholder="Ej: Altímetro Barométrico" required>
+            </div>
+            <div class="form-group">
+                <label>Label ARINC 429 (Octal 3 dígitos):</label>
+                <input type="text" id="instLabel" value="203" maxlength="3" pattern="[0-7]{3}" required>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <div class="form-group" style="flex: 1;">
+                    <label>Mínimo:</label>
+                    <input type="number" step="any" id="instMin" required>
+                </div>
+                <div class="form-group" style="flex: 1;">
+                    <label>Máximo:</label>
+                    <input type="number" step="any" id="instMax" required>
+                </div>
+                <div class="form-group" style="flex: 1;">
+                    <label>Unidad:</label>
+                    <input type="text" id="instUnidad" placeholder="ft / kts">
+                </div>
+            </div>
+            <button type="submit" class="btn-primary" id="btnGuardarInst">Guardar Instrumento</button>
+            <button type="button" onclick="resetFormInst()" style="background:#475569; color:white;">Cancelar</button>
+            <div id="errorInst" class="alert"></div>
+        </form>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Instrumento</th>
+                    <th>Label</th>
+                    <th>Rango (Min / Max)</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="tablaInstrumentos"></tbody>
+        </table>
+    </div>
+
+    <!-- SECCIÓN 2: CRUD DE ENVÍOS Y TRANSMISIÓN ARINC 429 -->
+    <div class="card">
+        <h2>2. CRUD Envíos ARINC 429 (32 Bits)</h2>
+        <form id="formEnvio">
+            <input type="hidden" id="envioId">
+            <div class="form-group">
+                <label>Seleccionar Instrumento:</label>
+                <select id="envioInstrumento" required></select>
+            </div>
+            <div class="form-group">
+                <label id="labelRangoPermitido">Valor a Enviar:</label>
+                <input type="number" step="any" id="envioValor" required>
+            </div>
+            <button type="submit" class="btn-primary" id="btnGuardarEnvio">Transmitir y Guardar Envío</button>
+            <button type="button" onclick="resetFormEnvio()" style="background:#475569; color:white;">Cancelar</button>
+            <div id="errorEnvio" class="alert"></div>
+        </form>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Instrumento</th>
+                    <th>Valor</th>
+                    <th>Código ARINC 429 (32 bits / Hex)</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="tablaEnvios"></tbody>
+        </table>
+    </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
